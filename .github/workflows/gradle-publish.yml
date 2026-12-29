@@ -65,9 +65,9 @@ jobs:
                   s = s.replace(old, new)
           # Upgrade the basic dialog into a full-screen, themed quick-settings panel.
           import re
-          gesture_fields = '    private var edgeGestureStartY = -1f\\n    private var edgeGestureStartX = 0f\\n'
+          gesture_fields = '    private var edgeGestureStartY = -1f\n    private var edgeGestureStartX = 0f\n'
           if 'private var edgeGestureStartY' not in s:
-              s = s.replace('    private var drawer = false\\n', '    private var drawer = false\\n' + gesture_fields, 1)
+              s = s.replace('    private var drawer = false\n', '    private var drawer = false\n' + gesture_fields, 1)
           dispatch = r'''    // Top-edge swipe opens the launcher's custom panel; Android owns the real shade.
           override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
               when (event.actionMasked) {
@@ -94,7 +94,7 @@ jobs:
           if 'override fun dispatchTouchEvent(event: android.view.MotionEvent)' not in s:
               s = s.replace('    override fun onCreate(b: Bundle?) {', dispatch + '    override fun onCreate(b: Bundle?) {', 1)
           # Remove the old root-only gesture listener; it missed swipes beginning on child views.
-          s = re.sub(r'        var touchStartY = 0f\\n.*?(?=        if \\(drawer\\) \\{)', '', s, count=1, flags=re.S)
+          s = re.sub(r'        var touchStartY = 0f\n.*?(?=        if \(drawer\) \{)', '', s, count=1, flags=re.S)
           new_control_center = r'''    private fun controlCenter() {
               val dialog = android.app.Dialog(this)
               val outer = LinearLayout(this).apply {
@@ -151,7 +151,7 @@ jobs:
               }
           }
           '''
-          s, count = re.subn(r'    private fun controlCenter\\(\\) \\{.*?(?=\\n    private fun deviceInfo\\(\\))', new_control_center, s, count=1, flags=re.S)
+          s, count = re.subn(r'    private fun controlCenter\(\) \{.*?(?=\n    private fun deviceInfo\(\))', new_control_center, s, count=1, flags=re.S)
           if count != 1:
               raise SystemExit('Could not replace controlCenter() safely')
           s = s.replace('Swipe down from top to open Control Center', 'Swipe down from the top edge to open Hassan AI Control Center')
