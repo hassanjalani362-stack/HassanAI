@@ -292,9 +292,17 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
-      - name: Upload APK
+      - name: Package complete source project
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR"
+          zip -qr "$GITHUB_WORKSPACE/Muhammad-Ehsan-Jilani-Launcher-source.zip" . \
+            -x '**/build/**' '**/.gradle/**' '**/.idea/**' '**/.git/**'
+      - name: Upload APK and complete source
         uses: actions/upload-artifact@v4
         with:
-          name: HassanAI-debug-apk
-          path: ${{ env.PROJECT_DIR }}/**/build/outputs/apk/debug/*.apk
+          name: Muhammad-Ehsan-Jilani-Launcher-bundle
+          path: |
+            ${{ env.PROJECT_DIR }}/**/build/outputs/apk/debug/*.apk
+            Muhammad-Ehsan-Jilani-Launcher-source.zip
           if-no-files-found: error
