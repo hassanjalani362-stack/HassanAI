@@ -63,6 +63,98 @@ jobs:
           for old, new in replacements:
               if old in s:
                   s = s.replace(old, new)
+          # Upgrade the basic dialog into a full-screen, themed quick-settings panel.
+          import re
+          gesture_fields = '    private var edgeGestureStartY = -1f\\n    private var edgeGestureStartX = 0f\\n'
+          if 'private var edgeGestureStartY' not in s:
+              s = s.replace('    private var drawer = false\\n', '    private var drawer = false\\n' + gesture_fields, 1)
+          dispatch = r'''    // Top-edge swipe opens the launcher's custom panel; Android owns the real shade.
+          override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+              when (event.actionMasked) {
+                  android.view.MotionEvent.ACTION_DOWN -> {
+                      edgeGestureStartY = event.rawY
+                      edgeGestureStartX = event.rawX
+                  }
+                  android.view.MotionEvent.ACTION_UP -> {
+                      val dy = event.rawY - edgeGestureStartY
+                      val dx = event.rawX - edgeGestureStartX
+                      val insetTop = if (Build.VERSION.SDK_INT >= 30) window.decorView.rootWindowInsets?.systemWindowInsetTop ?: 0 else 0
+                      val topEdge = dp(36) + insetTop
+                      if (!drawer && prefs.getBoolean("gesture_swipe_down", true) && edgeGestureStartY in 0f..topEdge.toFloat() && dy > dp(105) && dy > kotlin.math.abs(dx) * 1.25f) {
+                          window.decorView.post { controlCenter() }
+                      }
+                      edgeGestureStartY = -1f
+                  }
+                  android.view.MotionEvent.ACTION_CANCEL -> edgeGestureStartY = -1f
+              }
+              return super.dispatchTouchEvent(event)
+          }
+
+          '''
+          if 'override fun dispatchTouchEvent(event: android.view.MotionEvent)' not in s:
+              s = s.replace('    override fun onCreate(b: Bundle?) {', dispatch + '    override fun onCreate(b: Bundle?) {', 1)
+          # Remove the old root-only gesture listener; it missed swipes beginning on child views.
+          s = re.sub(r'        var touchStartY = 0f\\n.*?(?=        if \\(drawer\\) \\{)', '', s, count=1, flags=re.S)
+          new_control_center = r'''    private fun controlCenter() {
+              val dialog = android.app.Dialog(this)
+              val outer = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  setPadding(dp(20), dp(24), dp(20), dp(18))
+                  background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF030711.toInt(), 0xFF0A1530.toInt(), 0xFF050812.toInt())).apply {
+                      cornerRadius = dp(28).toFloat(); setStroke(dp(1), accent)
+                  }
+              }
+              val header = LinearLayout(this).apply {
+                  orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                  addView(LinearLayout(this@MainActivity).apply {
+                      orientation = LinearLayout.VERTICAL
+                      addView(text("HASSAN AI", 13f, accent).apply { gravity = Gravity.START; typeface = Typeface.DEFAULT_BOLD })
+                      addView(text("CONTROL CENTER", 23f, Color.WHITE).apply { gravity = Gravity.START; typeface = Typeface.create("sans-serif", Typeface.BOLD) })
+                      addView(text(java.text.SimpleDateFormat("EEE, dd MMM · HH:mm", Locale.getDefault()).format(java.util.Date()), 12f, 0xFFB7C7E8.toInt()).apply { gravity = Gravity.START })
+                  }, LinearLayout.LayoutParams(0, -2, 1f))
+                  addView(button("✕") { dialog.dismiss() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+              }
+              outer.addView(header)
+              outer.addView(View(this).apply { setBackgroundColor(0x553D8BFF) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(18); bottomMargin = dp(16) })
+              outer.addView(text("QUICK SETTINGS", 11f, 0xFF8FA8D8.toInt()).apply { gravity = Gravity.START; letterSpacing = 0.12f })
+              val items = listOf(
+                  Triple("Wi-Fi", "⌁", Settings.ACTION_WIFI_SETTINGS), Triple("Mobile Data", "⇅", Settings.ACTION_DATA_ROAMING_SETTINGS),
+                  Triple("Bluetooth", "ᛒ", Settings.ACTION_BLUETOOTH_SETTINGS), Triple("Airplane Mode", "✈", Settings.ACTION_AIRPLANE_MODE_SETTINGS),
+                  Triple("Hotspot", "◉", "android.settings.TETHER_SETTINGS"), Triple("Flashlight", "☼", Settings.ACTION_SETTINGS),
+                  Triple("Brightness", "☀", Settings.ACTION_DISPLAY_SETTINGS), Triple("Battery Saver", "▰", Settings.ACTION_BATTERY_SAVER_SETTINGS),
+                  Triple("Sound & DND", "♫", Settings.ACTION_SOUND_SETTINGS), Triple("Location", "⌖", Settings.ACTION_LOCATION_SOURCE_SETTINGS),
+                  Triple("Notifications", "▤", "android.settings.NOTIFICATION_SETTINGS"), Triple("All Settings", "⚙", Settings.ACTION_SETTINGS)
+              )
+              items.chunked(2).forEach { pair ->
+                  val tileRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  pair.forEach { (title, glyph, action) ->
+                      val tile = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                          background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF17243D.toInt(), 0xFF0B1426.toInt())).apply { cornerRadius = dp(17).toFloat(); setStroke(dp(1), 0x884C8DFF.toInt()) }
+                          setPadding(dp(13), dp(13), dp(10), dp(13))
+                          addView(text(glyph, 25f, accent), LinearLayout.LayoutParams(dp(38), dp(42)))
+                          addView(text(title, 13f, Color.WHITE).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+                          isFocusable = true; setOnClickListener { dialog.dismiss(); openSettings(action) }
+                      }
+                      tileRow.addView(tile, LinearLayout.LayoutParams(0, dp(68), 1f).apply { setMargins(dp(4), dp(5), dp(4), dp(5)) })
+                  }
+                  outer.addView(tileRow)
+              }
+              outer.addView(text("Protected system switches open Android Settings. The notification shade remains controlled by Android.", 11f, 0xFF91A1BD.toInt()).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(12), dp(8), 0) })
+              dialog.setContentView(ScrollView(this).apply { isFillViewport = true; addView(outer) })
+              dialog.show()
+              dialog.window?.apply {
+                  setBackgroundDrawableResource(android.R.color.transparent)
+                  setLayout((resources.displayMetrics.widthPixels * 0.96f).toInt(), (resources.displayMetrics.heightPixels * 0.92f).toInt())
+                  addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                  attributes = attributes.apply { dimAmount = 0.72f }
+              }
+          }
+          '''
+          s, count = re.subn(r'    private fun controlCenter\\(\\) \\{.*?(?=\\n    private fun deviceInfo\\(\\))', new_control_center, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit('Could not replace controlCenter() safely')
+          s = s.replace('Swipe down from top to open Control Center', 'Swipe down from the top edge to open Hassan AI Control Center')
           p.write_text(s)
           print(f"Applied compatibility fixes to {p}")
           PY
