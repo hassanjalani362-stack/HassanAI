@@ -38,6 +38,34 @@ jobs:
           SETTINGS_FILE="$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)"
           if [ -z "$SETTINGS_FILE" ]; then echo "settings.gradle(.kts) not found after extraction"; find extracted -maxdepth 4 -type f | head -n 100; exit 1; fi
           echo "PROJECT_DIR=$(dirname "$SETTINGS_FILE")" >> "$GITHUB_ENV"
+      - name: Apply Kotlin and Android compatibility fixes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          roots = list(Path("extracted").rglob("MainActivity.kt"))
+          if len(roots) != 1:
+              raise SystemExit(f"Expected exactly one MainActivity.kt, found {len(roots)}")
+          p = roots[0]
+          s = p.read_text()
+          replacements = [
+              ("performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)\n                    open(a)",
+               "cell.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)\n                    open(a)"),
+              ("View.DRAG_STARTED", "android.view.DragEvent.ACTION_DRAG_STARTED"),
+              ("View.DRAG_ENTERED", "android.view.DragEvent.ACTION_DRAG_ENTERED"),
+              ("View.DRAG_EXITED", "android.view.DragEvent.ACTION_DRAG_EXITED"),
+              ("View.DRAG_ENDED", "android.view.DragEvent.ACTION_DRAG_ENDED"),
+              ("View.DROP", "android.view.DragEvent.ACTION_DROP"),
+              ("Settings.ACTION_TETHER_SETTINGS", '"android.settings.TETHER_SETTINGS"'),
+              ("if (cells.size == 1) cells.add(View(this))", 'if (cells.size == 1) cells.add(text("", 14f))'),
+              ("SHERU CONTROL CENTER", "HASSAN AI CONTROL CENTER"),
+          ]
+          for old, new in replacements:
+              if old in s:
+                  s = s.replace(old, new)
+          p.write_text(s)
+          print(f"Applied compatibility fixes to {p}")
+          PY
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
