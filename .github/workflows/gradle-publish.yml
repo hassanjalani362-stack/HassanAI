@@ -232,15 +232,15 @@ jobs:
           # Reliable theme/icon patch: match the actual source layout, not fragile whitespace.
           if "Cyber Hacker" not in s:
               s, n = re.subn(
-                  r'(private val names = arrayOf\\(\\s*"Midnight Blue".*?"Ice Chrome"\\s*)\\)',
-                  r'\\1, "Cyber Hacker", "Ghost Mask", "Neon Circuit", "Phantom Red"\\n    )',
+                  r'(private val names = arrayOf\(\s*"Midnight Blue".*?"Ice Chrome"\s*)\)',
+                  r'\1, "Cyber Hacker", "Ghost Mask", "Neon Circuit", "Phantom Red"\n    )',
                   s, count=1, flags=re.S)
               if n != 1:
                   raise SystemExit("Theme names insertion did not match source")
           if "0xFF39FF88.toInt()" not in s:
               s, n = re.subn(
-                  r'(0xFF67E8F9\\.toInt\\(\\)\\s*)\\)',
-                  r'\\1, 0xFF39FF88.toInt(), 0xFFB9C8FF.toInt(), 0xFF00D9FF.toInt(), 0xFFFF3158.toInt()\\n    )',
+                  r'(0xFF67E8F9\.toInt\(\)\s*)\)',
+                  r'\1, 0xFF39FF88.toInt(), 0xFFB9C8FF.toInt(), 0xFF00D9FF.toInt(), 0xFFFF3158.toInt()\n    )',
                   s, count=1)
               if n != 1:
                   raise SystemExit("Theme colors insertion did not match source")
@@ -252,7 +252,7 @@ jobs:
                       setStroke(dp(1), accent)
                   }''', 1)
           if "NO ADS  •  HASSAN AI" not in s:
-              s = s.replace("            addFolderStrip(root)\\n            renderWidgets(root)", """            root.addView(text("HASSAN AI  •  PREMIUM LAUNCHER", 11f, accent).apply {
+              s = s.replace("            addFolderStrip(root)\n            renderWidgets(root)", """            root.addView(text("HASSAN AI  •  PREMIUM LAUNCHER", 11f, accent).apply {
                   gravity = Gravity.START; letterSpacing = 0.12f
                   typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                   setPadding(dp(2), dp(4), 0, dp(8))
@@ -275,7 +275,7 @@ jobs:
               root.addView(searchPill, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
               addFolderStrip(root)
               renderWidgets(root)""", 1)
-              s = s.replace("            renderWidgets(root)\\n", """            renderWidgets(root)
+              s = s.replace("            renderWidgets(root)\n", """            renderWidgets(root)
               root.addView(text("✦  NO ADS  •  HASSAN AI  ✦", 10f, accent).apply {
                   gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(4)); letterSpacing = 0.12f
               })
