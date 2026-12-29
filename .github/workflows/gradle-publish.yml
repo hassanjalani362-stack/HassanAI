@@ -221,7 +221,7 @@ jobs:
                   setPadding(0, dp(8), 0, dp(4))
                   letterSpacing = 0.12f
               })
-''', 1)
+              ''', 1)
           # Bump visible app release while preserving package and preference compatibility.
           build_file = next(Path("extracted").rglob("app/build.gradle.kts"), None)
           if build_file:
