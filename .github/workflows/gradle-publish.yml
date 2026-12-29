@@ -181,13 +181,13 @@ jobs:
               addFolderStrip(root)
               renderWidgets(root)'''
           if 'Search apps, settings & more' not in s:
-              s = s.replace('            addFolderStrip(root)\\n            renderWidgets(root)', home_insert, 1)
+              s = s.replace('            addFolderStrip(root)\n            renderWidgets(root)', home_insert, 1)
           # Keep the Android package ID stable, but bump the visible app release.
           build_file = next(Path("extracted").rglob("app/build.gradle.kts"), None)
           if build_file:
               b = build_file.read_text()
-              b = re.sub(r'versionCode\\s*=\\s*\\d+', 'versionCode = 47', b)
-              b = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "0.47.0"', b)
+              b = re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 47', b)
+              b = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "0.47.0"', b)
               build_file.write_text(b)
           p.write_text(s)
           print(f"Applied compatibility fixes to {p}")
