@@ -280,6 +280,12 @@ jobs:
                   gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(4)); letterSpacing = 0.12f
               })
               """, 1)
+          if "NO ADS  •  HASSAN AI" not in s:
+              s = s.replace("            renderWidgets(root)\\n", """            renderWidgets(root)
+              root.addView(text("✦  NO ADS  •  HASSAN AI  ✦", 10f, accent).apply {
+                  gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(4)); letterSpacing = 0.12f
+              })
+              """, 1)
           p.write_text(s)
           print(f"Applied compatibility fixes and verified premium theme/icon patch to {p}")
           PY
