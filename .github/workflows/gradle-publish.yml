@@ -155,6 +155,13 @@ jobs:
           if count != 1:
               raise SystemExit('Could not replace controlCenter() safely')
           s = s.replace('Swipe down from top to open Control Center', 'Swipe down from the top edge to open Hassan AI Control Center')
+          # Keep the Android package ID stable, but bump the visible app release.
+          build_file = next(Path("extracted").rglob("app/build.gradle.kts"), None)
+          if build_file:
+              b = build_file.read_text()
+              b = re.sub(r'versionCode\\s*=\\s*\\d+', 'versionCode = 47', b)
+              b = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "0.47.0"', b)
+              build_file.write_text(b)
           p.write_text(s)
           print(f"Applied compatibility fixes to {p}")
           PY
