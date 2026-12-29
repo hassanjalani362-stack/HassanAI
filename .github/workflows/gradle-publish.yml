@@ -334,7 +334,7 @@ jobs:
           from pathlib import Path
           import re
           p=next(Path("extracted").rglob("AndroidManifest.xml"))
-          s=p.read_text().replace('android:label="Hassan AI"','android:label="Muhammad Ehsan Jilani Launcher"')
+          s=p.read_text().replace('android:label="Hassan AI"','android:label="Hassan AI"')
           p.write_text(s)
           gradle=next(Path("extracted").rglob("app/build.gradle.kts"))
           s=gradle.read_text()
