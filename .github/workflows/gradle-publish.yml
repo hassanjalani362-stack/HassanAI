@@ -229,8 +229,59 @@ jobs:
               b = re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 48', b)
               b = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "0.48.0"', b)
               build_file.write_text(b)
+          # Reliable theme/icon patch: match the actual source layout, not fragile whitespace.
+          if "Cyber Hacker" not in s:
+              s, n = re.subn(
+                  r'(private val names = arrayOf\\(\\s*"Midnight Blue".*?"Ice Chrome"\\s*)\\)',
+                  r'\\1, "Cyber Hacker", "Ghost Mask", "Neon Circuit", "Phantom Red"\\n    )',
+                  s, count=1, flags=re.S)
+              if n != 1:
+                  raise SystemExit("Theme names insertion did not match source")
+          if "0xFF39FF88.toInt()" not in s:
+              s, n = re.subn(
+                  r'(0xFF67E8F9\\.toInt\\(\\)\\s*)\\)',
+                  r'\\1, 0xFF39FF88.toInt(), 0xFFB9C8FF.toInt(), 0xFF00D9FF.toInt(), 0xFFFF3158.toInt()\\n    )',
+                  s, count=1)
+              if n != 1:
+                  raise SystemExit("Theme colors insertion did not match source")
+          old_icon_bg = 'iconView.background = box(0xDD080B10.toInt(), accent, prefs.getInt("shape", 14))'
+          if old_icon_bg in s:
+              s = s.replace(old_icon_bg, '''iconView.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                      intArrayOf(0xEE14233D.toInt(), 0xEE050A14.toInt())).apply {
+                      cornerRadius = dp(prefs.getInt("shape", 18).coerceIn(8, 40)).toFloat()
+                      setStroke(dp(1), accent)
+                  }''', 1)
+          if "NO ADS  •  HASSAN AI" not in s:
+              s = s.replace("            addFolderStrip(root)\\n            renderWidgets(root)", """            root.addView(text("HASSAN AI  •  PREMIUM LAUNCHER", 11f, accent).apply {
+                  gravity = Gravity.START; letterSpacing = 0.12f
+                  typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                  setPadding(dp(2), dp(4), 0, dp(8))
+              })
+              val searchPill = LinearLayout(this).apply {
+                  orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                  background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                      intArrayOf(0xFFF1F5FF.toInt(), 0xFFDCE8FF.toInt())).apply {
+                      cornerRadius = dp(28).toFloat(); setStroke(dp(1), 0xFF8DBBFF.toInt())
+                  }
+                  setPadding(dp(16), dp(8), dp(16), dp(8))
+                  addView(text("⌕", 27f, 0xFF174A91.toInt()), LinearLayout.LayoutParams(dp(36), dp(36)))
+                  addView(text("Search apps, settings & more", 14f, 0xFF334A6B.toInt()).apply {
+                      gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                  }, LinearLayout.LayoutParams(0, -2, 1f))
+                  addView(text("◉", 20f, 0xFF2676D8.toInt()), LinearLayout.LayoutParams(dp(30), dp(36)))
+                  setOnClickListener { drawer = true; query = ""; render() }
+                  isFocusable = true
+              }
+              root.addView(searchPill, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+              addFolderStrip(root)
+              renderWidgets(root)""", 1)
+              s = s.replace("            renderWidgets(root)\\n", """            renderWidgets(root)
+              root.addView(text("✦  NO ADS  •  HASSAN AI  ✦", 10f, accent).apply {
+                  gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(4)); letterSpacing = 0.12f
+              })
+              """, 1)
           p.write_text(s)
-          print(f"Applied compatibility fixes to {p}")
+          print(f"Applied compatibility fixes and verified premium theme/icon patch to {p}")
           PY
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
