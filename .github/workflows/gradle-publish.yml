@@ -189,7 +189,47 @@ jobs:
               b = re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 47', b)
               b = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "0.47.0"', b)
               build_file.write_text(b)
-          p.write_text(s)
+          # Expand the theme gallery with cyber / hacker-inspired visual presets.
+          old_names = '''        "Midnight Blue", "Neon Purple", "Red Dominator", "Matrix Green", "Titanium Elite",
+          "Sigma Noir", "Galaxy Space", "Golden Crown", "Ice Chrome"'''
+          new_names = '''        "Midnight Blue", "Neon Purple", "Red Dominator", "Matrix Green", "Titanium Elite",
+                  "Sigma Noir", "Galaxy Space", "Golden Crown", "Ice Chrome", "Cyber Hacker",
+                  "Ghost Mask", "Neon Circuit", "Phantom Red"'''
+          if old_names in s:
+              s = s.replace(old_names, new_names, 1)
+          old_colors = '''        0xFF9AA7B5.toInt(), 0xFFE2E8F0.toInt(), 0xFF6366F1.toInt(), 0xFFFFC857.toInt(),
+                  0xFF67E8F9.toInt()'''
+          new_colors = '''        0xFF9AA7B5.toInt(), 0xFFE2E8F0.toInt(), 0xFF6366F1.toInt(), 0xFFFFC857.toInt(),
+                  0xFF67E8F9.toInt(), 0xFF39FF88.toInt(), 0xFFB9C8FF.toInt(),
+                  0xFF00D9FF.toInt(), 0xFFFF3158.toInt()'''
+          if old_colors in s:
+              s = s.replace(old_colors, new_colors, 1)
+          # Premium icon tiles retain each installed app's real artwork and label,
+          # while adding a consistent neon glass frame (TikTok and other apps included).
+          old_icon_bg = 'iconView.background = box(0xDD080B10.toInt(), accent, prefs.getInt("shape", 14))'
+          new_icon_bg = '''iconView.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                      intArrayOf(0xEE14233D.toInt(), 0xEE050A14.toInt())).apply {
+                      cornerRadius = dp(prefs.getInt("shape", 18).coerceIn(8, 40)).toFloat()
+                      setStroke(dp(1), accent)
+                  }'''
+          s = s.replace(old_icon_bg, new_icon_bg, 1)
+          # Branded no-ad footer on the home surface; no advertising SDK is added.
+          if 'NO ADS  •  HASSAN AI' not in s:
+              s = s.replace('            renderWidgets(root)\n', '''            renderWidgets(root)
+              root.addView(text("✦  NO ADS  •  HASSAN AI  ✦", 10f, accent).apply {
+                  gravity = Gravity.CENTER
+                  setPadding(0, dp(8), 0, dp(4))
+                  letterSpacing = 0.12f
+              })
+''', 1)
+          # Bump visible app release while preserving package and preference compatibility.
+          build_file = next(Path("extracted").rglob("app/build.gradle.kts"), None)
+          if build_file:
+              b = build_file.read_text()
+              b = re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 48', b)
+              b = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "0.48.0"', b)
+              build_file.write_text(b)
+                    p.write_text(s)
           print(f"Applied compatibility fixes to {p}")
           PY
       - name: Build debug APK
